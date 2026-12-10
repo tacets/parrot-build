@@ -1,0 +1,88 @@
+---
+- name: SSH key-only
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-key-only.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  become: true
+  notify: Reload sshd
+
+# Task order is rule order (first match wins); the module never re-adds an existing rule.
+- name: Deny system services on the HTB VPN
+  community.general.ufw:
+    rule: deny
+    direction: in
+    interface: "{{ fw_htb_iface }}"
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    comment: "{{ item.comment }}"
+  loop: "{{ fw_htb_denied }}"
+  become: true
+
+- name: Allow everything else on the HTB VPN
+  community.general.ufw:
+    rule: allow
+    direction: in
+    interface: "{{ fw_htb_iface }}"
+    comment: "htb: reverse shells and servers"
+  become: true
+
+- name: Allow fully open interfaces
+  community.general.ufw:
+    rule: allow
+    direction: in
+    interface: "{{ item.iface }}"
+    comment: "{{ item.comment }}"
+  loop: "{{ fw_open_ifaces }}"
+  become: true
+
+- name: Allow ports per interface
+  community.general.ufw:
+    rule: allow
+    direction: in
+    interface: "{{ item.iface }}"
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    comment: "{{ item.comment }}"
+  loop: "{{ fw_iface_ports }}"
+  become: true
+
+- name: Allow ports on any interface
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    comment: "{{ item.comment }}"
+  loop: "{{ fw_any_ports }}"
+  become: true
+
+- name: Allow ports from specific sources
+  community.general.ufw:
+    rule: allow
+    src: "{{ item.src }}"
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    comment: "{{ item.comment | default(omit, true) }}"
+  loop: "{{ fw_src_ports }}"
+  become: true
+
+- name: Deny remaining listed ports
+  community.general.ufw:
+    rule: deny
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+  loop: "{{ fw_denied_ports }}"
+  become: true
+
+- name: Default deny incoming, enable ufw
+  community.general.ufw:
+    state: enabled
+    direction: incoming
+    default: deny
+  become: true

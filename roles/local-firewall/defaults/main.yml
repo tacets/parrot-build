@@ -1,0 +1,21 @@
+---
+fw_htb_iface: tun0
+# Denied on the HTB VPN before the allow-all; everything else stays open for shells and servers.
+fw_htb_denied:
+  - { port: "22", proto: tcp, comment: "htb: no ssh" }
+  - { port: "111", proto: any, comment: "htb: no rpcbind" }
+  - { port: "123", proto: udp, comment: "htb: no ntpd" }
+  - { port: "3702", proto: udp, comment: "htb: no wsdd" }
+fw_open_ifaces:
+  - { iface: wg0, comment: "wg0 tunnel: unchanged, purpose undocumented" }
+fw_iface_ports:
+  - { iface: ens33, port: "22", proto: tcp, comment: "ssh from LAN (key-only)" }
+  - { iface: tailscale0, port: "22", proto: tcp, comment: "ssh over tailnet" }
+  - { iface: tailscale0, port: "8750", proto: tcp, comment: "flickwhisper reader" }
+fw_any_ports:
+  - { port: "41641", proto: udp, comment: "tailscale direct peers" }
+fw_src_ports:
+  - { src: 192.168.218.0/24, port: "22", proto: tcp, comment: "" }
+  - { src: 192.168.10.7, port: "5900", proto: tcp, comment: "guacamole->x11vnc" }
+fw_denied_ports:
+  - { port: "5900", proto: tcp, comment: "" }

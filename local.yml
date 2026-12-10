@@ -16,3 +16,5 @@
     # --- local additions ---
     - role: "roles/local-llm-agents"
     - role: "roles/dotnet-decompile"
+    # Keep last: upstream configure-logging (if enabled above) resets ufw to default-allow.
+    - role: "roles/local-firewall"
