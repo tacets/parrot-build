@@ -35,6 +35,15 @@
   loop_control: { label: "{{ item.dest }}" }
   become: true
 
+- name: "Create /opt/pspy (get_url does not create parent dirs)"
+  ansible.builtin.file:
+    path: /opt/pspy
+    state: directory
+    owner: "{{ ansible_user_id }}"
+    group: "{{ ansible_user_id }}"
+    mode: "0755"
+  become: true
+
 - name: "Download pspy release binaries (no source build)"
   ansible.builtin.get_url:
     url: "https://github.com/DominicBreuker/pspy/releases/latest/download/{{ item }}"

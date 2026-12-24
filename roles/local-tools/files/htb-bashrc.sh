@@ -57,4 +57,7 @@ bh-wipe() {
   fi
 }
 
+. "$HOME/.local/bin/env"
+export PATH="$HOME/.local/bin:$PATH"
+
 alias xfreerdp='xfreerdp3'
