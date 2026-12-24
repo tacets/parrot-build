@@ -1,0 +1,16 @@
+---
+# uv (Astral) installer. dnsrecon.yml runs `uv sync`, but no role installed uv,
+# so a fresh build failed there. Included from dnsrecon.yml (a fork-added file),
+# NOT from the upstream main.yml, to keep upstream files byte-identical.
+
+- name: "Check for uv"
+  ansible.builtin.stat:
+    path: "{{ ansible_env.HOME }}/.local/bin/uv"
+  register: _uv_bin
+
+- name: "Install uv (astral install script)"
+  ansible.builtin.shell: "set -o pipefail; curl -LsSf https://astral.sh/uv/install.sh | sh"
+  args:
+    executable: /bin/bash
+    creates: "{{ ansible_env.HOME }}/.local/bin/uv"
+  when: not _uv_bin.stat.exists

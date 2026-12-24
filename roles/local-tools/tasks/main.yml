@@ -1,0 +1,110 @@
+---
+# Local-only tools and config that no upstream or other local role installs.
+# Additive role: own files only, so upstream merges stay conflict-free.
+
+- name: "Install apt build/runtime deps"
+  ansible.builtin.apt:
+    name: "{{ local_tools_apt }}"
+    state: present
+  become: true
+
+- name: "Install pipx AD/web tools"
+  community.general.pipx:
+    name: "{{ item.name }}"
+    source: "{{ item.url }}"
+    state: latest
+  loop: "{{ local_tools_pipx }}"
+  loop_control: { label: "{{ item.name }}" }
+
+- name: "Clone /opt tool repos"
+  ansible.builtin.git:
+    repo: "{{ item.repo }}"
+    dest: "{{ item.dest }}"
+    update: false
+  loop: "{{ local_tools_opt_repos }}"
+  loop_control: { label: "{{ item.dest }}" }
+  become: true
+
+- name: "Own the /opt tool repos so they are editable without sudo"
+  ansible.builtin.file:
+    path: "{{ item.dest }}"
+    owner: "{{ ansible_user_id }}"
+    group: "{{ ansible_user_id }}"
+    recurse: true
+  loop: "{{ local_tools_opt_repos }}"
+  loop_control: { label: "{{ item.dest }}" }
+  become: true
+
+- name: "Download pspy release binaries (no source build)"
+  ansible.builtin.get_url:
+    url: "https://github.com/DominicBreuker/pspy/releases/latest/download/{{ item }}"
+    dest: "/opt/pspy/{{ item }}"
+    mode: "0755"
+  loop: [pspy64, pspy32, pspy64s, pspy32s]
+  become: true
+
+# rusthound-ce via rustup/cargo (no apt/pipx package).
+- name: "Install rustup (non-interactive)"
+  ansible.builtin.shell: "set -o pipefail; curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y"
+  args:
+    executable: /bin/bash
+    creates: "{{ ansible_env.HOME }}/.cargo/bin/cargo"
+
+- name: "Install rusthound-ce"
+  ansible.builtin.command: "{{ ansible_env.HOME }}/.cargo/bin/cargo install rusthound-ce"
+  args:
+    creates: "{{ ansible_env.HOME }}/.cargo/bin/rusthound-ce"
+
+- name: "Unpack rockyou.txt (SecLists ships it as a tarball)"
+  ansible.builtin.unarchive:
+    src: /opt/SecLists/Passwords/Leaked-Databases/rockyou.txt.tar.gz
+    dest: /opt/SecLists/Passwords/Leaked-Databases/
+    remote_src: true
+    creates: /opt/SecLists/Passwords/Leaked-Databases/rockyou.txt
+  become: true
+
+- name: "Add the operator to the docker group (done by hand on this VM)"
+  ansible.builtin.user:
+    name: "{{ ansible_user_id }}"
+    groups: docker
+    append: true
+  become: true
+
+- name: "Install the rdp wrapper on PATH"
+  ansible.builtin.copy:
+    src: rdp
+    dest: /usr/local/bin/rdp
+    mode: "0755"
+  become: true
+
+- name: "HTB bashrc helpers (lhost, bh-wipe, prompt IP, xfreerdp alias)"
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_env.HOME }}/.bashrc"
+    marker: "# {mark} ANSIBLE MANAGED: htb helpers"
+    block: "{{ lookup('file', 'htb-bashrc.sh') }}"
+    create: false
+
+# Samba client guard (Fuse, 2026-12-02): keep the legacy-compat lines commented.
+# parrot-core's template /usr/share/samba/smb.conf ships `client min protocol =
+# LANMAN1` ACTIVE, so a regenerated config would silently reintroduce it and break
+# modern SMB auth. This asserts both stay commented out in the live config.
+- name: "Samba: keep client min protocol commented out"
+  ansible.builtin.replace:
+    path: /etc/samba/smb.conf
+    regexp: '^\s*client min protocol\s*=.*$'
+    replace: '#   client min protocol = LANMAN1'
+    backup: true
+  become: true
+
+- name: "Samba: keep client use spnego commented out"
+  ansible.builtin.replace:
+    path: /etc/samba/smb.conf
+    regexp: '^\s*client use spnego\s*=.*$'
+    replace: '#   client use spnego = no'
+    backup: true
+  become: true
+
+- name: "Samba: config still parses after the guard"
+  ansible.builtin.command: testparm -s
+  changed_when: false
+  become: true

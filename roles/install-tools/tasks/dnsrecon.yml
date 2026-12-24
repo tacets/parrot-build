@@ -2,6 +2,11 @@
 # dnsrecon isn't packaged for apt and isn't pipx-installable as a standalone
 # CLI; it's a uv-managed project run in place with `uv run dnsrecon`.
 
+# uv must exist before the `uv sync` below. Included here (fork file) so the
+# upstream main.yml stays untouched.
+- name: "Ensure uv is installed (dnsrecon's uv sync needs it)"
+  ansible.builtin.include_tasks: uv.yml
+
 - name: "Clone dnsrecon to /opt/dnsrecon"
   ansible.builtin.git:
     repo: "{{ dnsrecon_repo }}"

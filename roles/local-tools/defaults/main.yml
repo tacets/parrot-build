@@ -1,0 +1,28 @@
+---
+# Tools and config that live only on this VM and no other role installs.
+
+local_tools_pipx:
+  - { name: "bloodyAD", url: "git+https://github.com/CravateRouge/bloodyAD.git" }
+  - { name: "git-dumper", url: "git+https://github.com/arthaud/git-dumper.git" }
+  - { name: "coercer", url: "git+https://github.com/p0dalirius/Coercer.git" }
+  - { name: "adidnsdump", url: "git+https://github.com/dirkjanm/adidnsdump.git" }
+
+# /opt git repos no other role clones. Release-binary tools (pspy) handled separately.
+local_tools_opt_repos:
+  - { repo: "https://github.com/dirkjanm/krbrelayx", dest: /opt/krbrelayx }
+  - { repo: "https://github.com/topotam/PetitPotam", dest: /opt/PetitPotam }
+  - { repo: "https://github.com/micahvandeusen/gMSADumper", dest: /opt/gMSADumper }
+  - { repo: "https://github.com/ShutdownRepo/targetedKerberoast", dest: /opt/targetedKerberoast }
+  - { repo: "https://github.com/urbanadventurer/username-anarchy", dest: /opt/username-anarchy }
+  - { repo: "https://github.com/ambionics/phpggc.git", dest: /opt/phpggc }
+  - { repo: "https://github.com/RUB-NDS/PRET", dest: /opt/PRET }
+  - { repo: "https://github.com/lclevy/firepwd", dest: /opt/firepwd }
+  - { repo: "https://github.com/int0x33/nc.exe", dest: /opt/nc.exe }
+
+local_tools_apt:
+  - libsasl2-modules-gssapi-mit   # GSSAPI/SASL for Kerberos LDAP binds
+  - libkrb5-dev                   # build dep for pipx AD wheels + rusthound
+  - clang                         # rusthound-ce
+  - libclang-dev
+  - pkg-config
+  - xclip                         # lhost -c, tmux copy-pipe

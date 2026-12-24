@@ -1,0 +1,25 @@
+---
+# Live tmux config + tpm. The repo's upstream configure-tmux role ships ippsec's
+# 2023 .tmux.conf (no mouse, no resurrect/continuum) and is disabled in local.yml;
+# this ships the config actually in use. The gptme session-adopt hook is dropped
+# with the agent lane (retired 2026-12-24). Additive role, own files only.
+
+- name: "Install tmux and xclip"
+  ansible.builtin.apt:
+    name: [tmux, xclip]
+    state: present
+  become: true
+
+- name: "Deploy .tmux.conf"
+  ansible.builtin.copy:
+    src: .tmux.conf
+    dest: "{{ ansible_env.HOME }}/.tmux.conf"
+    mode: "0644"
+    backup: true
+
+- name: "Clone tpm (tmux plugin manager)"
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tpm
+    dest: "{{ ansible_env.HOME }}/.tmux/plugins/tpm"
+    version: master
+    update: false

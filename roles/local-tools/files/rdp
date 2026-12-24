@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# rdp <user> <ip> <pass> : xfreerdp3 with the HTB-friendly flag set and auto-reconnect.
+set -u
+WIN_USER="${1:?usage: rdp <user> <ip> <pass>}"
+WIN_IP="${2:?usage: rdp <user> <ip> <pass>}"
+PASS="${3:?usage: rdp <user> <ip> <pass>}"
+while :; do
+  xfreerdp3 /u:"$WIN_USER" /p:"$PASS" /v:"$WIN_IP" /monitors:1 /f \
+    /sec:nla /cert:ignore \
+    +clipboard -multitouch -gestures \
+    +home-drive \
+    +auto-reconnect
+  echo "[rdp] exited $?, reconnecting in 1s"
+  sleep 1
+done
