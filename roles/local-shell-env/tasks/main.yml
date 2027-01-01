@@ -1,0 +1,20 @@
+---
+# Machine-local shell env, kept in a marked block so customize-terminal's
+# wholesale `copy` of .bashrc can be undone by re-running this role.
+
+# Superseded by the guarded copies in local-tools' "htb helpers" block.
+- name: "Drop unguarded cargo/go env lines"
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_env.HOME }}/.bashrc"
+    line: "{{ item }}"
+    state: absent
+  loop:
+    - '. "$HOME/.cargo/env"'
+    - 'export PATH=$PATH:~/go/bin'
+
+- name: "Machine-local shell env (nvm, vastai, pyenv, note.sh scope toggle)"
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_env.HOME }}/.bashrc"
+    marker: "# {mark} ANSIBLE MANAGED: machine-local env"
+    block: "{{ lookup('file', 'shell-env.sh') }}"
+    create: false

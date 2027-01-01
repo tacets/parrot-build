@@ -17,6 +17,7 @@
     - role: "roles/local-llm-agents"   # websearch + /opt/scripts toolkit (gptme lane retired)
     - role: "roles/local-tools"        # pipx AD tools, /opt repos, rusthound, rockyou, samba guard
     - role: "roles/local-tmux"         # live .tmux.conf + tpm
+    - role: "roles/local-shell-env"    # nvm/vastai/pyenv tail as a marked block
     - role: "roles/dotnet-decompile"
     # Keep last: upstream configure-logging (if enabled above) resets ufw to default-allow.
     - role: "roles/local-firewall"
