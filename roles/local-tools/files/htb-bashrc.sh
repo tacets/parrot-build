@@ -61,3 +61,7 @@ bh-wipe() {
 export PATH="$HOME/.local/bin:$PATH"
 
 alias xfreerdp='xfreerdp3'
+
+# rust/go toolchains installed by this role; guarded so a fresh box still opens a shell
+[ -s "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+export PATH="$PATH:$HOME/go/bin"

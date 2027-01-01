@@ -83,24 +83,29 @@ unset color_prompt force_color_prompt
 
 case "$TERM" in
 xterm*|rxvt*|tmux*)
-    if [ -n "$(ps -ef | grep 'openvpn [eu|au|us|sg]')" ]; then
-      VPN=$(ps -ef | grep 'openvpn [eu|au|us|sg]'|tail -1| rev| awk '{print $1}'|rev |sed 's/\..*$//g')
-    elif [ -n "$(nmcli c show | grep vpn)" ]; then
-      VPN=$(nmcli c show | grep vpn | grep -E \(eu\|au\|us\|sg\) | awk '{print $1}')
+    __ovpn=$(pgrep -a openvpn 2>/dev/null)
+    __nmc=$(nmcli c show 2>/dev/null)
+    if [ -n "$(echo "$__ovpn" | grep 'openvpn [eu|au|us|sg]')" ]; then
+      VPN=$(echo "$__ovpn" | grep 'openvpn [eu|au|us|sg]'|tail -1| rev| awk '{print $1}'|rev |sed 's/\..*$//g')
+    elif [ -n "$(echo "$__nmc" | grep vpn)" ]; then
+      VPN=$(echo "$__nmc" | grep vpn | grep -E \(eu\|au\|us\|sg\) | awk '{print $1}')
     fi
-    
-    WIFI=$(nmcli c show | grep wifi)
-    ETHER=$(nmcli c show | grep ethernet | grep -v '\-\-')
-    IS_VPN_CONNECTED=$(nmcli c show | grep vpn | grep -E \(eu\|au\|us\|sg\) | awk '{print $4}')
-    
+
+    WIFI=$(echo "$__nmc" | grep wifi)
+    ETHER=$(echo "$__nmc" | grep ethernet | grep -v '\-\-')
+    IS_VPN_CONNECTED=$(echo "$__nmc" | grep vpn | grep -E \(eu\|au\|us\|sg\) | awk '{print $NF}')
+    unset __ovpn __nmc
+
+    # DEVICE is the LAST column of `nmcli c show`; a NAME with spaces shifts $4,
+    # so use $NF and drop the "--" placeholder for a disconnected profile.
     VPN_DEV=$(ip addr | grep tun | grep inet | grep -E "(10\.10|10\.129)" | tr -s ' ' | awk '{print $8}')
-    WIFI_DEV=$([ -n "$WIFI" ] && echo $WIFI | awk '{print $4}')
-    ETHER_DEV=$([ -n "$ETHER" ] && echo $ETHER | awk '{print $4}')
-    
+    WIFI_DEV=$([ -n "$WIFI" ] && echo "$WIFI" | awk '$NF!="--"{print $NF}')
+    ETHER_DEV=$([ -n "$ETHER" ] && echo "$ETHER" | awk '$NF!="--"{print $NF}')
+
     if [ ! -z "$WIFI" ]; then
-      IP=$(ip -4 -o addr show $WIFI_DEV|awk '{print $4}'|sed 's/\/.*$//g')
+      IP=$(ip -4 -o addr show $WIFI_DEV 2>/dev/null|awk '{print $4}'|sed 's/\/.*$//g')
     else
-      IP=$(ip -4 -o addr show $ETHER_DEV|awk '{print $4}'|sed 's/\/.*$//g')
+      IP=$(ip -4 -o addr show $ETHER_DEV 2>/dev/null|awk '{print $4}'|sed 's/\/.*$//g')
     fi
     
     if [ ! -z "$VPN" ]; then
